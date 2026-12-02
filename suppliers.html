@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>IMS | Creditors Accounts Tracker</title>
+<title>IMS | Accounts Payables Statements</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 <style>
   html, body {
@@ -43,6 +43,8 @@
   .btn.pay:hover { background: #2e7d32; }
   .btn.warn { background: #fff2e0; color: #a15c00; border-color: #a15c00; }
   .btn.warn:hover { background: #ffe0b3; }
+  .btn.download-sel { background: #4527a0; color: #fff; border-color: #4527a0; }
+  .btn.download-sel:hover { background: #5e35b1; }
 
   .payee-tabs {
     display: flex; gap: 6px; flex-wrap: wrap;
@@ -311,6 +313,10 @@
     background: transparent; color: #fff; border-color: rgba(255,255,255,0.5);
   }
   .selection-bar .btn.clear:hover { background: rgba(255,255,255,0.15); }
+  .selection-bar .btn.download-sel {
+    background: #4527a0; color: #fff; border-color: #4527a0;
+  }
+  .selection-bar .btn.download-sel:hover { background: #5e35b1; }
 
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(10,28,47,0.55);
@@ -413,8 +419,9 @@
 <div class="panel">
   <div class="panel-top-sticky">
     <div class="panel-controls">
-      <button class="btn primary" id="toggle-invoice-form"><i class="fa fa-plus"></i> New Invoice</button>
-      <button class="btn" id="download-report"><i class="fa fa-file-pdf-o"></i> Download Report</button>
+      <button class="btn primary" id="toggle-invoice-form"><i class="fa fa-plus"></i> New Payables Invoice</button>
+      <button class="btn" id="download-report"><i class="fa fa-file-pdf-o"></i> Download All (Filtered)</button>
+      <button class="btn download-sel hide" id="download-selected-btn"><i class="fa fa-download"></i> Download Selected</button>
       <button class="btn warn" id="clear-selection-btn" style="display:none;"><i class="fa fa-times"></i> Clear Selection</button>
     </div>
 
@@ -422,14 +429,14 @@
 
     <div class="sticky-filters">
       <div class="filter-bar">
-        <input type="text" id="search-filter" placeholder="Search creditor, invoice #, ref #...">
+        <input type="text" id="search-filter" placeholder="Search supplier, invoice #, ref #...">
         <select id="status-filter">
           <option value="">All Status</option>
           <option value="UNPAID">Unpaid</option>
           <option value="PARTIAL">Partial</option>
           <option value="PAID">Paid</option>
         </select>
-        <select id="creditor-filter"><option value="">All Creditors</option></select>
+        <select id="creditor-filter"><option value="">All Suppliers</option></select>
         <select id="month-filter"><option value="all">All Months</option></select>
       </div>
     </div>
@@ -443,11 +450,12 @@
       — Total: <span class="total" id="selection-total">0.00</span>
     </div>
     <button class="btn pay" id="batch-pay-btn"><i class="fa fa-money"></i> Pay Selected (One Transaction)</button>
+    <button class="btn download-sel" id="download-selected-inline"><i class="fa fa-download"></i> Download Selected</button>
     <button class="btn clear" id="clear-selection-inline"><i class="fa fa-times"></i> Clear</button>
   </div>
 
   <div class="form-panel hide" id="invoice-form-panel">
-    <h3 id="invoice-form-title"><i class="fa fa-file-text-o"></i> New Creditor Invoice</h3>
+    <h3 id="invoice-form-title"><i class="fa fa-file-text-o"></i> New Payables Invoice</h3>
     <div class="form-grid">
       <div>
         <label for="inv-payee">Payee Account (Who will pay) *</label>
@@ -460,7 +468,7 @@
         </select>
       </div>
       <div>
-        <label for="inv-creditor">Creditor / Supplier *</label>
+        <label for="inv-creditor">Supplier *</label>
         <input type="text" id="inv-creditor" list="creditor-list" placeholder="e.g. ABC Suppliers Ltd">
         <datalist id="creditor-list"></datalist>
       </div>
@@ -499,7 +507,7 @@
           <th class="check-col"><input type="checkbox" id="select-all-checkbox" title="Select all"></th>
           <th style="width:30px;"></th>
           <th>Invoice Date</th>
-          <th>Creditor</th>
+          <th>Supplier</th>
           <th>Invoice #</th>
           <th class="amount-cell">Invoice Amount</th>
           <th class="amount-cell">Total Paid</th>
@@ -515,7 +523,7 @@
     </table>
     <div id="empty-state" class="empty-state hide">
       <i class="fa fa-inbox"></i>
-      No invoices yet. Click <b>New Invoice</b> to add your first creditor invoice.
+      No payables yet. Click <b>New Payables Invoice</b> to add your first accounts payable statement.
     </div>
   </div>
 
@@ -634,6 +642,8 @@
   const creditorFilter = document.getElementById('creditor-filter');
   const monthFilter = document.getElementById('month-filter');
   const downloadReportBtn = document.getElementById('download-report');
+  const downloadSelectedBtn = document.getElementById('download-selected-btn');
+  const downloadSelectedInline = document.getElementById('download-selected-inline');
   const selectAllCheckbox = document.getElementById('select-all-checkbox');
   const clearSelectionBtn = document.getElementById('clear-selection-btn');
 
@@ -772,7 +782,7 @@
     const opening = invoiceFormPanel.classList.contains('hide');
     if (opening) {
       editingInvoiceId = null;
-      invoiceFormTitle.innerHTML = '<i class="fa fa-file-text-o"></i> New Creditor Invoice';
+      invoiceFormTitle.innerHTML = '<i class="fa fa-file-text-o"></i> New Payables Invoice';
       invPayee.value = selectedPayeeTab || '';
       invCreditor.value = '';
       invDate.value = todayISO();
@@ -790,7 +800,7 @@
   cancelInvoiceBtn.addEventListener('click', resetInvoiceForm);
   function resetInvoiceForm() {
     editingInvoiceId = null;
-    invoiceFormTitle.innerHTML = '<i class="fa fa-file-text-o"></i> New Creditor Invoice';
+    invoiceFormTitle.innerHTML = '<i class="fa fa-file-text-o"></i> New Payables Invoice';
     invPayee.value = '';
     invCreditor.value = '';
     invDate.value = '';
@@ -829,7 +839,7 @@
 
     if (!payee) { invoiceError.textContent = 'Please choose the Payee Account.'; return; }
     if (!creditor || !date || !number || isNaN(amount) || amount <= 0) {
-      invoiceError.textContent = 'Please fill Creditor, Date, Invoice # and a positive Amount.';
+      invoiceError.textContent = 'Please fill Supplier, Date, Invoice # and a positive Amount.';
       return;
     }
 
@@ -934,7 +944,7 @@
     const set = new Set(allInvoices.map(i => i.creditor).filter(Boolean));
     const sorted = [...set].sort((a,b) => a.localeCompare(b));
     creditorList.innerHTML = sorted.map(c => `<option value="${escapeAttr(c)}"></option>`).join('');
-    creditorFilter.innerHTML = `<option value="">All Creditors</option>` +
+    creditorFilter.innerHTML = `<option value="">All Suppliers</option>` +
       sorted.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
     // restore saved creditor filter if still valid
     if (persistedCreditor && sorted.includes(persistedCreditor)) {
@@ -1024,6 +1034,7 @@
     selectionTotal.textContent = fmtMoney(total);
     selectionBar.classList.toggle('hide', count === 0);
     clearSelectionBtn.style.display = count === 0 ? 'none' : 'inline-flex';
+    downloadSelectedBtn.classList.toggle('hide', count === 0);
 
     if (currentFilteredInvoices.length) {
       const visibleIds = currentFilteredInvoices.map(i => i.id);
@@ -1152,7 +1163,6 @@
       const actMenu = tr.querySelector('[data-action-menu]');
       actBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        // close all other menus
         document.querySelectorAll('.action-menu.show').forEach(m => {
           if (m !== actMenu) m.classList.remove('show');
         });
@@ -1310,7 +1320,7 @@
         <thead>
           <tr>
             <th>Invoice #</th>
-            <th>Creditor</th>
+            <th>Supplier</th>
             <th>Payee Account</th>
             <th class="amount-cell" style="text-align:right;">Balance</th>
           </tr>
@@ -1445,12 +1455,9 @@
   }
 
   // ─────────────────────────────────────────────
-  // PDF report
+  // PDF report (shared builder)
   // ─────────────────────────────────────────────
-  downloadReportBtn.addEventListener('click', () => {
-    const list = applyFilters(allInvoices).sort((a,b) => (b.date||'').localeCompare(a.date||''));
-    if (!list.length) return alert('No invoices to export.');
-
+  function buildReportHtml(list, reportTitle) {
     let rows = '';
     let sInv = 0, sPaid = 0;
     list.forEach(inv => {
@@ -1476,15 +1483,16 @@
       `;
     });
 
-    const html = `
+    return `
       <div style="font-family: Arial, sans-serif; padding: 20px;">
         <h2 style="text-align: center; color: #0a1c2f; border-bottom: 2px solid #0a1c2f; padding-bottom: 10px;">
-          PENTA CONSTRUCTION — CREDITORS ACCOUNTS REPORT
+          PENTA CONSTRUCTION — ACCOUNTS PAYABLES STATEMENTS
         </h2>
+        <div style="text-align:center; font-size:12px; color:#5a6e85; margin-top:4px;">${escapeHtml(reportTitle)}</div>
         <table border="1" cellpadding="6" style="width:100%; border-collapse: collapse; font-size:12px; margin-top:15px;">
           <thead style="background:#0a1c2f; color:#fff;">
             <tr>
-              <th>Invoice Date</th><th>Payee Account</th><th>Creditor</th><th>Invoice #</th>
+              <th>Invoice Date</th><th>Payee Account</th><th>Supplier</th><th>Invoice #</th>
               <th style="text-align:right;">Invoice Amount</th>
               <th style="text-align:right;">Total Paid</th>
               <th style="text-align:right;">Balance</th>
@@ -1509,17 +1517,39 @@
         </div>
       </div>
     `;
+  }
 
+  function downloadPdf(list, reportTitle, filename) {
+    if (!list.length) return alert('No invoices to export.');
+    const html = buildReportHtml(list, reportTitle);
     const div = document.createElement('div');
     div.innerHTML = html;
     document.body.appendChild(div);
     html2pdf().from(div).set({
       margin: 0.5,
-      filename: `creditors-report-${todayISO()}.pdf`,
+      filename: filename,
       html2canvas: { scale: 2 },
       jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
     }).save().then(() => document.body.removeChild(div));
+  }
+
+  // Download all filtered
+  downloadReportBtn.addEventListener('click', () => {
+    const list = applyFilters(allInvoices).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+    downloadPdf(list, 'All Filtered Invoices', `payables-statements-${todayISO()}.pdf`);
   });
+
+  // Download selected only
+  function downloadSelected() {
+    const list = [...selectedInvoiceIds]
+      .map(id => allInvoices.find(i => i.id === id))
+      .filter(Boolean)
+      .sort((a,b) => (b.date||'').localeCompare(a.date||''));
+    if (!list.length) return alert('No invoices selected.');
+    downloadPdf(list, `Selected Invoices (${list.length})`, `payables-selected-${todayISO()}.pdf`);
+  }
+  downloadSelectedBtn.addEventListener('click', downloadSelected);
+  downloadSelectedInline.addEventListener('click', downloadSelected);
 
   invDate.value = todayISO();
   renderPayeeTabs();
