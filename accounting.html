@@ -212,7 +212,7 @@ let formVisible = false;
 const today = new Date().toISOString().split('T')[0];
 dateInput.value = today;
 
-// Categories that are NOT spend (Cash = funds brought in)
+// Cash = funds brought in (not spend). Everything else is spend.
 const NON_SPEND = ['Cash'];
 
 function isSpend(t) {
@@ -253,7 +253,7 @@ function displayTransactions() {
     const date = t.date ? new Date(t.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
     const spend = isSpend(t);
     const amountClass = spend ? 'debit' : 'credit';
-    const sign = spend ? '-' : '+';
+    const prefix = spend ? '' : '+';
 
     rows += `
       <tr>
@@ -262,7 +262,7 @@ function displayTransactions() {
         <td><strong>${t.description || '—'}</strong></td>
         <td>${t.party || '—'}</td>
         <td>${t.method || '—'}</td>
-        <td class="amount ${amountClass}">${sign}${t.amount.toFixed(2)}</td>
+        <td class="amount ${amountClass}">${prefix}${t.amount.toFixed(2)}</td>
         <td class="action-cell">
           <button class="action-btn" data-id="${t.id}"><i class="fa fa-ellipsis-v"></i></button>
           <div class="row-dropdown-content" id="dropdown-${t.id}">
@@ -275,14 +275,13 @@ function displayTransactions() {
 
   transactionsBody.innerHTML = rows;
 
-  // Footer: total spend for the current view
   const totalSpend = filtered.filter(isSpend).reduce((s, t) => s + t.amount, 0);
-  const label = activeCategory ? `${activeCategory} total` : 'Total Spend';
+  const label = activeCategory ? `${activeCategory} total` : 'Total Money Spent';
   tableFoot.innerHTML = `
     <tr>
       <td colspan="4">${label}</td>
       <td></td>
-      <td class="spend">-${totalSpend.toFixed(2)}</td>
+      <td class="spend">${totalSpend.toFixed(2)}</td>
       <td></td>
     </tr>`;
 
