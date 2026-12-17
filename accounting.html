@@ -65,14 +65,10 @@ tr:hover { background:#f7fafc; }
 .amount { font-weight:600; white-space:nowrap; }
 .amount.debit { color:#c52828; }
 .amount.credit { color:#1f7044; }
-.balance { font-weight:600; }
-.balance.positive { color:#1f7044; }
-.balance.negative { color:#c52828; }
 
 /* Bottom total row */
 tfoot td { background:#f8fafd; font-weight:700; border-top:2px solid #1e2f44; border-bottom:none; color:#1e2f44; position:sticky; bottom:0; z-index:6; }
-tfoot .balance.positive { color:#1f7044; }
-tfoot .balance.negative { color:#c52828; }
+tfoot .spend { color:#c52828; }
 
 .action-cell { position:relative; width:40px; text-align:center; }
 .action-btn { background:none; border:none; cursor:pointer; font-size:16px; color:#718096; padding:4px 8px; border-radius:4px; }
@@ -115,10 +111,8 @@ tfoot .balance.negative { color:#c52828; }
 
   <div id="status" class="status"></div>
 
-  <!-- Category chips -->
   <div class="cat-chips" id="catChips"></div>
 
-  <!-- Form -->
   <div class="form-container" id="transactionForm">
     <div class="form-row">
       <div class="form-group"><label>Date</label><input type="date" id="transactionDate"></div>
@@ -160,13 +154,12 @@ tfoot .balance.negative { color:#c52828; }
     <div id="form-error" style="color:#c52828; font-size:12px; margin-top:8px;"></div>
   </div>
 
-  <!-- Table -->
   <div class="table-responsive">
     <table>
       <thead>
         <tr>
           <th>Date</th><th>Category</th><th>Description</th><th>Paid To / From</th>
-          <th>Method</th><th>Amount</th><th>Balance</th><th style="width:40px;"></th>
+          <th>Method</th><th>Amount</th><th style="width:40px;"></th>
         </tr>
       </thead>
       <tbody id="transactionsBody"></tbody>
@@ -219,13 +212,11 @@ let formVisible = false;
 const today = new Date().toISOString().split('T')[0];
 dateInput.value = today;
 
-// Categories that ADD to the balance. Everything else subtracts.
-const CREDIT_CATEGORIES = ['Cash'];
+// Categories that are NOT spend (Cash = funds brought in)
+const NON_SPEND = ['Cash'];
 
-let categories = [];
-
-function signedAmount(t) {
-  return CREDIT_CATEGORIES.includes(t.category) ? t.amount : -t.amount;
+function isSpend(t) {
+  return !NON_SPEND.includes(t.category);
 }
 
 function loadTransactions() {
@@ -239,7 +230,8 @@ function displayTransactions() {
   const catMap = new Map();
   transactions.forEach(t => {
     if (!t.category) return;
-    catMap.set(t.category, (catMap.get(t.category) || 0) + signedAmount(t));
+    const val = isSpend(t) ? -t.amount : t.amount;
+    catMap.set(t.category, (catMap.get(t.category) || 0) + val);
   });
   categories = [...catMap.entries()].sort((a,b) => a[0].localeCompare(b[0]));
   renderChips();
@@ -256,22 +248,12 @@ function displayTransactions() {
   }
   emptyState.style.display = 'none';
 
-  const sortedForBalance = [...transactions].sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-  let running = 0;
-  const balanceMap = new Map();
-  sortedForBalance.forEach(t => {
-    running += signedAmount(t);
-    balanceMap.set(t.id, running);
-  });
-
   let rows = '';
   filtered.forEach(t => {
     const date = t.date ? new Date(t.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
-    const isCredit = CREDIT_CATEGORIES.includes(t.category);
-    const amountClass = isCredit ? 'credit' : 'debit';
-    const sign = isCredit ? '+' : '-';
-    const balance = balanceMap.get(t.id) || 0;
-    const balanceClass = balance >= 0 ? 'positive' : 'negative';
+    const spend = isSpend(t);
+    const amountClass = spend ? 'debit' : 'credit';
+    const sign = spend ? '-' : '+';
 
     rows += `
       <tr>
@@ -281,7 +263,6 @@ function displayTransactions() {
         <td>${t.party || '—'}</td>
         <td>${t.method || '—'}</td>
         <td class="amount ${amountClass}">${sign}${t.amount.toFixed(2)}</td>
-        <td class="balance ${balanceClass}">${balance.toFixed(2)}</td>
         <td class="action-cell">
           <button class="action-btn" data-id="${t.id}"><i class="fa fa-ellipsis-v"></i></button>
           <div class="row-dropdown-content" id="dropdown-${t.id}">
@@ -294,14 +275,14 @@ function displayTransactions() {
 
   transactionsBody.innerHTML = rows;
 
-  const finalBalance = running;
-  const fbClass = finalBalance >= 0 ? 'positive' : 'negative';
-  const label = activeCategory ? `${activeCategory} net` : 'Running Balance';
+  // Footer: total spend for the current view
+  const totalSpend = filtered.filter(isSpend).reduce((s, t) => s + t.amount, 0);
+  const label = activeCategory ? `${activeCategory} total` : 'Total Spend';
   tableFoot.innerHTML = `
     <tr>
-      <td colspan="5">${label}</td>
+      <td colspan="4">${label}</td>
       <td></td>
-      <td class="balance ${fbClass}">${finalBalance.toFixed(2)}</td>
+      <td class="spend">-${totalSpend.toFixed(2)}</td>
       <td></td>
     </tr>`;
 
