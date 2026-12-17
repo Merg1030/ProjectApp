@@ -60,7 +60,7 @@ body {
     gap: 0.5rem;
     margin-left: auto;
 }
-.add-btn, .export-btn, .clear-btn {
+.add-btn, .export-btn {
     background: white;
     color: #0b1f33;
     border: none;
@@ -74,7 +74,7 @@ body {
     cursor: pointer;
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
-.add-btn:hover, .export-btn:hover, .clear-btn:hover { background: #e6efff; }
+.add-btn:hover, .export-btn:hover { background: #e6efff; }
 
 /* ===== MAIN PANEL ===== */
 .accounts-panel {
@@ -311,12 +311,14 @@ table.accounts-table tbody tr:hover { background: #e3ecf7; }
 /* Amounts: bold black */
 .amount { font-weight: 700; color: #000; white-space: nowrap; }
 
-/* Bottom total row */
+/* Bottom total row — white bg, just a bold top line */
 tfoot td {
-    background: #d4e2f2;
+    background: #fff;
     font-weight: 700;
-    border-top: 2px solid #1f3d62;
+    border-top: 3px solid #0a1c2f;
     border-bottom: none;
+    border-left: none;
+    border-right: none;
     color: #000;
     position: sticky;
     bottom: 0;
@@ -396,7 +398,6 @@ tfoot td {
     <h2><i class="fas fa-building-o" style="margin-right:8px;"></i> Project Accounts</h2>
     <div class="header-buttons">
         <button class="export-btn" id="exportBtn"><i class="fas fa-download"></i> Export CSV</button>
-        <button class="clear-btn" id="clearBtn"><i class="fas fa-trash"></i> Clear All</button>
         <button class="add-btn" id="toggle-form-btn"><i class="fas fa-plus"></i> Add Transaction</button>
     </div>
 </div>
@@ -522,7 +523,6 @@ const emptyState = document.getElementById('emptyState');
 const catChips = document.getElementById('catChips');
 
 const exportBtn = document.getElementById('exportBtn');
-const clearBtn = document.getElementById('clearBtn');
 const addSampleEmptyBtn = document.getElementById('add-sample-empty-btn');
 
 const dateInput = document.getElementById('transactionDate');
@@ -762,15 +762,6 @@ function addSampleData() {
 }
 
 addSampleEmptyBtn.onclick = addSampleData;
-
-clearBtn.onclick = () => {
-  if (!confirm('Delete all entries? This cannot be undone.')) return;
-  localStorage.removeItem(`transactions_${projectId}`);
-  transactions = [];
-  activeCategory = null;
-  showStatus('All entries cleared', 'success');
-  displayTransactions();
-};
 
 exportBtn.onclick = () => {
   if (transactions.length === 0) { showStatus('Nothing to export', 'error'); return; }
