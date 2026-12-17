@@ -62,13 +62,12 @@ tr:hover { background:#f7fafc; }
 
 .cat-badge { display:inline-block; padding:3px 9px; border-radius:6px; font-size:11px; font-weight:600; background:#eef2f7; color:#3d4f66; white-space:nowrap; }
 
-.amount { font-weight:600; white-space:nowrap; }
-.amount.debit { color:#c52828; }
-.amount.credit { color:#1f7044; }
+/* Amounts: bold black, no colour */
+.amount { font-weight:700; color:#000; white-space:nowrap; }
 
 /* Bottom total row */
-tfoot td { background:#f8fafd; font-weight:700; border-top:2px solid #1e2f44; border-bottom:none; color:#1e2f44; position:sticky; bottom:0; z-index:6; }
-tfoot .spend { color:#c52828; }
+tfoot td { background:#f8fafd; font-weight:700; border-top:2px solid #1e2f44; border-bottom:none; color:#000; position:sticky; bottom:0; z-index:6; }
+tfoot .spend { color:#000; }
 
 .action-cell { position:relative; width:40px; text-align:center; }
 .action-btn { background:none; border:none; cursor:pointer; font-size:16px; color:#718096; padding:4px 8px; border-radius:4px; }
@@ -140,10 +139,7 @@ tfoot .spend { color:#c52828; }
         </select>
       </div>
     </div>
-    <div class="form-row">
-      <div class="form-group"><label>Paid To / From</label><input type="text" id="transactionParty" placeholder="e.g., ABC Cement, Site labor"></div>
-      <div class="form-group"><label>Reference / Voucher #</label><input type="text" id="transactionRef" placeholder="Optional"></div>
-    </div>
+    <div class="form-group"><label>Reference / Voucher #</label><input type="text" id="transactionRef" placeholder="Optional"></div>
     <div class="form-group"><label>Description</label><input type="text" id="transactionDesc" placeholder="e.g., 50 bags cement for slab"></div>
     <div class="form-group"><label>Amount</label><input type="number" id="transactionAmount" min="0" step="0.01" placeholder="0.00"></div>
     <div class="form-actions">
@@ -158,7 +154,7 @@ tfoot .spend { color:#c52828; }
     <table>
       <thead>
         <tr>
-          <th>Date</th><th>Category</th><th>Description</th><th>Paid To / From</th>
+          <th>Date</th><th>Category</th><th>Description</th>
           <th>Method</th><th>Amount</th><th style="width:40px;"></th>
         </tr>
       </thead>
@@ -198,7 +194,6 @@ const exportBtn = document.getElementById('export-btn');
 
 const dateInput = document.getElementById('transactionDate');
 const catSelect = document.getElementById('transactionCategory');
-const partyInput = document.getElementById('transactionParty');
 const methodSelect = document.getElementById('transactionMethod');
 const refInput = document.getElementById('transactionRef');
 const descInput = document.getElementById('transactionDesc');
@@ -212,7 +207,6 @@ let formVisible = false;
 const today = new Date().toISOString().split('T')[0];
 dateInput.value = today;
 
-// Cash = funds brought in (not spend). Everything else is spend.
 const NON_SPEND = ['Cash'];
 
 function isSpend(t) {
@@ -251,18 +245,14 @@ function displayTransactions() {
   let rows = '';
   filtered.forEach(t => {
     const date = t.date ? new Date(t.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
-    const spend = isSpend(t);
-    const amountClass = spend ? 'debit' : 'credit';
-    const prefix = spend ? '' : '+';
 
     rows += `
       <tr>
         <td>${date}</td>
         <td>${t.category ? `<span class="cat-badge">${t.category}</span>` : '—'}</td>
         <td><strong>${t.description || '—'}</strong></td>
-        <td>${t.party || '—'}</td>
         <td>${t.method || '—'}</td>
-        <td class="amount ${amountClass}">${prefix}${t.amount.toFixed(2)}</td>
+        <td class="amount">${t.amount.toFixed(2)}</td>
         <td class="action-cell">
           <button class="action-btn" data-id="${t.id}"><i class="fa fa-ellipsis-v"></i></button>
           <div class="row-dropdown-content" id="dropdown-${t.id}">
@@ -279,7 +269,7 @@ function displayTransactions() {
   const label = activeCategory ? `${activeCategory} total` : 'Total Money Spent';
   tableFoot.innerHTML = `
     <tr>
-      <td colspan="4">${label}</td>
+      <td colspan="3">${label}</td>
       <td></td>
       <td class="spend">${totalSpend.toFixed(2)}</td>
       <td></td>
@@ -345,7 +335,6 @@ cancelEditBtn.onclick = () => { resetForm(); cancelEditBtn.classList.add('hide')
 function resetForm() {
   dateInput.value = today;
   catSelect.value = '';
-  partyInput.value = '';
   methodSelect.value = '';
   refInput.value = '';
   descInput.value = '';
@@ -368,7 +357,6 @@ saveBtn.onclick = () => {
   const data = {
     id: editingId || Date.now().toString(),
     date, category, description: desc, amount,
-    party: partyInput.value.trim(),
     method: methodSelect.value,
     ref: refInput.value.trim()
   };
@@ -397,7 +385,6 @@ function editTransaction(id) {
   if (!t) return;
   dateInput.value = t.date || today;
   catSelect.value = t.category || '';
-  partyInput.value = t.party || '';
   methodSelect.value = t.method || '';
   refInput.value = t.ref || '';
   descInput.value = t.description || '';
@@ -421,12 +408,12 @@ function deleteTransaction(id) {
 
 function addSampleData() {
   const samples = [
-    { id:'1', date:'2026-02-18', category:'Cash', description:'Cash brought to site', party:'Site office', method:'Cash', ref:'V-100', amount:15000 },
-    { id:'2', date:'2026-02-19', category:'Material', description:'50 bags cement - slab', party:'ABC Cement', method:'Cash', ref:'V-101', amount:4500 },
-    { id:'3', date:'2026-02-20', category:'Labor', description:'Mason & helpers - week 1', party:'Site crew', method:'Cash', ref:'V-102', amount:3500 },
-    { id:'4', date:'2026-02-21', category:'Cash', description:'Additional working capital', party:'Investor', method:'Bank', ref:'FT-22', amount:8000 },
-    { id:'5', date:'2026-02-22', category:'Equipment', description:'Mixer + vibrator rental', party:'Tool Rentals Ltd', method:'Mobile Money', ref:'R-09', amount:2000 },
-    { id:'6', date:'2026-02-23', category:'Transport', description:'Sand & gravel delivery', party:'Haulage Co', method:'Cash', ref:'V-105', amount:1200 }
+    { id:'1', date:'2026-02-18', category:'Cash', description:'Cash brought to site', method:'Cash', ref:'V-100', amount:15000 },
+    { id:'2', date:'2026-02-19', category:'Material', description:'50 bags cement - slab', method:'Cash', ref:'V-101', amount:4500 },
+    { id:'3', date:'2026-02-20', category:'Labor', description:'Mason & helpers - week 1', method:'Cash', ref:'V-102', amount:3500 },
+    { id:'4', date:'2026-02-21', category:'Cash', description:'Additional working capital', method:'Bank', ref:'FT-22', amount:8000 },
+    { id:'5', date:'2026-02-22', category:'Equipment', description:'Mixer + vibrator rental', method:'Mobile Money', ref:'R-09', amount:2000 },
+    { id:'6', date:'2026-02-23', category:'Transport', description:'Sand & gravel delivery', method:'Cash', ref:'V-105', amount:1200 }
   ];
   localStorage.setItem(`transactions_${projectId}`, JSON.stringify(samples));
   showStatus('Sample site data loaded', 'success');
@@ -447,10 +434,10 @@ function clearAllData() {
 
 function exportCSV() {
   if (transactions.length === 0) { showStatus('Nothing to export', 'error'); return; }
-  const headers = ['Date','Category','Description','Party','Method','Ref','Amount'];
+  const headers = ['Date','Category','Description','Method','Ref','Amount'];
   const rows = transactions.map(t => [
     t.date, t.category || '', `"${(t.description||'').replace(/"/g,'""')}"`,
-    t.party || '', t.method || '', t.ref || '', t.amount
+    t.method || '', t.ref || '', t.amount
   ].join(','));
   const csv = [headers.join(','), ...rows].join('\n');
   const blob = new Blob([csv], {type:'text/csv'});
