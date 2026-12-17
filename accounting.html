@@ -61,8 +61,8 @@ td { padding:12px 8px; border-bottom:1px solid #edf2f9; color:#2d3748; }
 tr:hover { background:#f7fafc; }
 
 .cat-badge { display:inline-block; padding:3px 9px; border-radius:6px; font-size:11px; font-weight:600; background:#eef2f7; color:#3d4f66; white-space:nowrap; }
+.supplier-badge { display:inline-block; padding:3px 9px; border-radius:6px; font-size:11px; font-weight:600; background:#fff4e5; color:#8a5a00; white-space:nowrap; }
 
-/* Amounts: bold black, no colour */
 .amount { font-weight:700; color:#000; white-space:nowrap; }
 
 /* Bottom total row */
@@ -128,6 +128,13 @@ tfoot .spend { color:#000; }
           <option value="Misc">Misc</option>
         </select>
       </div>
+      <div class="form-group"><label>Supplier</label>
+        <select id="transactionSupplier">
+          <option value="">Select</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
       <div class="form-group"><label>Payment Method</label>
         <select id="transactionMethod">
           <option value="">Select</option>
@@ -138,8 +145,8 @@ tfoot .spend { color:#000; }
           <option value="Credit">Credit / On Account</option>
         </select>
       </div>
+      <div class="form-group"><label>Reference / Voucher #</label><input type="text" id="transactionRef" placeholder="Optional"></div>
     </div>
-    <div class="form-group"><label>Reference / Voucher #</label><input type="text" id="transactionRef" placeholder="Optional"></div>
     <div class="form-group"><label>Description</label><input type="text" id="transactionDesc" placeholder="e.g., 50 bags cement for slab"></div>
     <div class="form-group"><label>Amount</label><input type="number" id="transactionAmount" min="0" step="0.01" placeholder="0.00"></div>
     <div class="form-actions">
@@ -154,7 +161,7 @@ tfoot .spend { color:#000; }
     <table>
       <thead>
         <tr>
-          <th>Date</th><th>Category</th><th>Description</th>
+          <th>Date</th><th>Category</th><th>Supplier</th><th>Description</th>
           <th>Method</th><th>Amount</th><th style="width:40px;"></th>
         </tr>
       </thead>
@@ -172,6 +179,18 @@ tfoot .spend { color:#000; }
 <script>
 const urlParams = new URLSearchParams(window.location.search);
 const projectId = urlParams.get('project') || 'demo';
+
+// ==== SUPPLIER LIST — edit this to match your real suppliers ====
+const SUPPLIERS = [
+  'ABC Cement',
+  'Steel & Iron Ltd',
+  'Sand & Gravel Co',
+  'Hardware Depot',
+  'Tool Rentals Ltd',
+  'Haulage Co',
+  'Site Crew',
+  'Other'
+];
 
 const form = document.getElementById('transactionForm');
 const toggleFormBtn = document.getElementById('toggle-form-btn');
@@ -194,6 +213,7 @@ const exportBtn = document.getElementById('export-btn');
 
 const dateInput = document.getElementById('transactionDate');
 const catSelect = document.getElementById('transactionCategory');
+const supplierSelect = document.getElementById('transactionSupplier');
 const methodSelect = document.getElementById('transactionMethod');
 const refInput = document.getElementById('transactionRef');
 const descInput = document.getElementById('transactionDesc');
@@ -212,6 +232,13 @@ const NON_SPEND = ['Cash'];
 function isSpend(t) {
   return !NON_SPEND.includes(t.category);
 }
+
+// Fill supplier dropdown
+function populateSuppliers() {
+  supplierSelect.innerHTML = '<option value="">Select</option>' +
+    SUPPLIERS.map(s => `<option value="${s}">${s}</option>`).join('');
+}
+populateSuppliers();
 
 function loadTransactions() {
   const saved = localStorage.getItem(`transactions_${projectId}`);
@@ -250,6 +277,7 @@ function displayTransactions() {
       <tr>
         <td>${date}</td>
         <td>${t.category ? `<span class="cat-badge">${t.category}</span>` : '—'}</td>
+        <td>${t.supplier ? `<span class="supplier-badge">${t.supplier}</span>` : '—'}</td>
         <td><strong>${t.description || '—'}</strong></td>
         <td>${t.method || '—'}</td>
         <td class="amount">${t.amount.toFixed(2)}</td>
@@ -269,7 +297,7 @@ function displayTransactions() {
   const label = activeCategory ? `${activeCategory} total` : 'Total Money Spent';
   tableFoot.innerHTML = `
     <tr>
-      <td colspan="3">${label}</td>
+      <td colspan="4">${label}</td>
       <td></td>
       <td class="spend">${totalSpend.toFixed(2)}</td>
       <td></td>
@@ -335,6 +363,7 @@ cancelEditBtn.onclick = () => { resetForm(); cancelEditBtn.classList.add('hide')
 function resetForm() {
   dateInput.value = today;
   catSelect.value = '';
+  supplierSelect.value = '';
   methodSelect.value = '';
   refInput.value = '';
   descInput.value = '';
@@ -348,6 +377,7 @@ function resetForm() {
 saveBtn.onclick = () => {
   const date = dateInput.value;
   const category = catSelect.value;
+  const supplier = supplierSelect.value;
   const desc = descInput.value.trim();
   const amount = parseFloat(amountInput.value);
 
@@ -356,7 +386,7 @@ saveBtn.onclick = () => {
 
   const data = {
     id: editingId || Date.now().toString(),
-    date, category, description: desc, amount,
+    date, category, supplier, description: desc, amount,
     method: methodSelect.value,
     ref: refInput.value.trim()
   };
@@ -385,6 +415,7 @@ function editTransaction(id) {
   if (!t) return;
   dateInput.value = t.date || today;
   catSelect.value = t.category || '';
+  supplierSelect.value = t.supplier || '';
   methodSelect.value = t.method || '';
   refInput.value = t.ref || '';
   descInput.value = t.description || '';
@@ -408,12 +439,12 @@ function deleteTransaction(id) {
 
 function addSampleData() {
   const samples = [
-    { id:'1', date:'2026-02-18', category:'Cash', description:'Cash brought to site', method:'Cash', ref:'V-100', amount:15000 },
-    { id:'2', date:'2026-02-19', category:'Material', description:'50 bags cement - slab', method:'Cash', ref:'V-101', amount:4500 },
-    { id:'3', date:'2026-02-20', category:'Labor', description:'Mason & helpers - week 1', method:'Cash', ref:'V-102', amount:3500 },
-    { id:'4', date:'2026-02-21', category:'Cash', description:'Additional working capital', method:'Bank', ref:'FT-22', amount:8000 },
-    { id:'5', date:'2026-02-22', category:'Equipment', description:'Mixer + vibrator rental', method:'Mobile Money', ref:'R-09', amount:2000 },
-    { id:'6', date:'2026-02-23', category:'Transport', description:'Sand & gravel delivery', method:'Cash', ref:'V-105', amount:1200 }
+    { id:'1', date:'2026-02-18', category:'Cash', supplier:'Site Crew', description:'Cash brought to site', method:'Cash', ref:'V-100', amount:15000 },
+    { id:'2', date:'2026-02-19', category:'Material', supplier:'ABC Cement', description:'50 bags cement - slab', method:'Cash', ref:'V-101', amount:4500 },
+    { id:'3', date:'2026-02-20', category:'Labor', supplier:'Site Crew', description:'Mason & helpers - week 1', method:'Cash', ref:'V-102', amount:3500 },
+    { id:'4', date:'2026-02-21', category:'Cash', supplier:'Other', description:'Additional working capital', method:'Bank', ref:'FT-22', amount:8000 },
+    { id:'5', date:'2026-02-22', category:'Equipment', supplier:'Tool Rentals Ltd', description:'Mixer + vibrator rental', method:'Mobile Money', ref:'R-09', amount:2000 },
+    { id:'6', date:'2026-02-23', category:'Transport', supplier:'Haulage Co', description:'Sand & gravel delivery', method:'Cash', ref:'V-105', amount:1200 }
   ];
   localStorage.setItem(`transactions_${projectId}`, JSON.stringify(samples));
   showStatus('Sample site data loaded', 'success');
@@ -434,9 +465,9 @@ function clearAllData() {
 
 function exportCSV() {
   if (transactions.length === 0) { showStatus('Nothing to export', 'error'); return; }
-  const headers = ['Date','Category','Description','Method','Ref','Amount'];
+  const headers = ['Date','Category','Supplier','Description','Method','Ref','Amount'];
   const rows = transactions.map(t => [
-    t.date, t.category || '', `"${(t.description||'').replace(/"/g,'""')}"`,
+    t.date, t.category || '', t.supplier || '', `"${(t.description||'').replace(/"/g,'""')}"`,
     t.method || '', t.ref || '', t.amount
   ].join(','));
   const csv = [headers.join(','), ...rows].join('\n');
