@@ -50,6 +50,9 @@
             margin: 0 auto;
             padding: 2rem;
             width: 100%;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
         }
 
         .section-header {
@@ -67,7 +70,6 @@
             align-items: center;
             gap: 10px;
         }
-
         .section-header h2 i { color: #4a6a8a; font-size: 1.3rem; }
 
         .create-btn {
@@ -211,9 +213,8 @@
         .enter-hint i { font-size: 0.7rem; }
 
         /* ---------- FOCUSED PROJECT VIEW ---------- */
-        .project-view { display: none; }
-
-        .project-view.active { display: block; }
+        .project-view { display: none; flex: 1; flex-direction: column; min-height: 0; }
+        .project-view.active { display: flex; }
 
         .project-bar {
             background: white;
@@ -226,6 +227,7 @@
             align-items: center;
             gap: 1rem;
             flex-wrap: wrap;
+            flex-shrink: 0;
         }
 
         .back-projects-btn {
@@ -295,19 +297,94 @@
         .nav-btn.edit:hover { background: #f0f7ff; border-color: #bdd3eb; }
         .nav-btn.delete:hover { background: #fee9e9; border-color: #b91c1c; color: #b91c1c; }
 
-        .project-view-body {
-            background: white;
-            border-radius: 20px;
-            padding: 2rem;
-            border: 1px solid #e2e8f0;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
-            color: #4a5f7c;
-            text-align: center;
+        .nav-btn.active {
+            background: #0a1c2f;
+            color: white;
+            border-color: #0a1c2f;
+        }
+        .nav-btn.active i { color: white; }
+
+        /* The embedded page area */
+        .project-view-content {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
         }
 
-        .project-view-body i { font-size: 3rem; color: #b3c7e0; margin-bottom: 1rem; }
-        .project-view-body h3 { color: #0a1c2f; margin-bottom: 0.5rem; }
-        .project-view-body p { font-size: 0.9rem; }
+        .embedded-frame {
+            flex: 1;
+            width: 100%;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            background: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+            min-height: 500px;
+            display: none;
+        }
+        .embedded-frame.active { display: block; }
+
+        /* ---------- NOTES PANEL ---------- */
+        .notes-panel {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+            padding: 1.25rem 1.5rem 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .notes-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.8rem;
+        }
+
+        .notes-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #0a1c2f;
+        }
+        .notes-title i { color: #4a6a8a; }
+
+        .notes-save-state {
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: #6b7f9c;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 1em;
+        }
+        .notes-save-state.saving { color: #b85c00; }
+        .notes-save-state.saved { color: #0f5c3f; }
+
+        .notes-textarea {
+            width: 100%;
+            min-height: 150px;
+            resize: vertical;
+            padding: 1rem 1.1rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            line-height: 1.55;
+            color: #1f3349;
+            background: #fafcff;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        .notes-textarea:focus {
+            outline: none;
+            border-color: #0a1c2f;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(10,28,47,0.1);
+        }
+        .notes-textarea::placeholder { color: #9fb0c7; }
 
         /* ---------- MODAL ---------- */
         .modal-overlay {
@@ -452,7 +529,6 @@
     </div>
 
     <div class="main-container">
-        <!-- Status message -->
         <div id="status" class="status-message"></div>
 
         <!-- ============ PROJECT LIST VIEW ============ -->
@@ -485,13 +561,13 @@
                 <span id="focusedProjectStatus" class="project-bar-status active">active</span>
 
                 <div class="project-bar-actions">
-                    <button class="nav-btn gantt" onclick="goToPage('gantt-chart.html')">
+                    <button class="nav-btn gantt" id="btnGantt" onclick="showProjectSection('gantt')">
                         <i class="fas fa-chart-line"></i> Gantt
                     </button>
-                    <button class="nav-btn account" onclick="goToPage('accounting.html')">
+                    <button class="nav-btn account" id="btnAccounting" onclick="showProjectSection('accounting')">
                         <i class="fas fa-calculator"></i> Accounting
                     </button>
-                    <button class="nav-btn report" onclick="goToPage('reports.html')">
+                    <button class="nav-btn report" id="btnReports" onclick="showProjectSection('reports')">
                         <i class="fas fa-chart-bar"></i> Reports
                     </button>
                     <button class="nav-btn edit" onclick="editFocusedProject()">
@@ -503,10 +579,27 @@
                 </div>
             </div>
 
-            <div class="project-view-body">
-                <i class="fas fa-hand-pointer"></i>
-                <h3 id="focusedProjectHeading">You're inside this project</h3>
-                <p>Use the buttons above to jump into Gantt, Accounting, or Reports for this project.</p>
+            <!-- Embedded pages -->
+            <div class="project-view-content">
+                <iframe id="frameGantt" class="embedded-frame" title="Gantt"></iframe>
+                <iframe id="frameAccounting" class="embedded-frame" title="Accounting"></iframe>
+                <iframe id="frameReports" class="embedded-frame" title="Reports"></iframe>
+
+                <!-- NOTES / OBJECTIVES PANEL -->
+                <div class="notes-panel">
+                    <div class="notes-header">
+                        <div class="notes-title">
+                            <i class="fas fa-pen-to-square"></i>
+                            Objectives &amp; Notes
+                        </div>
+                        <div class="notes-save-state" id="notesSaveState"></div>
+                    </div>
+                    <textarea
+                        id="projectNotes"
+                        class="notes-textarea"
+                        placeholder="Write your project objectives, notes, milestones, reminders...&#10;&#10;e.g.&#10;• Complete foundation by week 4&#10;• Client meeting on Friday&#10;• Order cement before month end"
+                    ></textarea>
+                </div>
             </div>
         </div>
     </div>
@@ -647,11 +740,54 @@
         const db = firebase.firestore();
 
         let editingProjectId = null;
-        let focusedProject = null;   // { id, ...data }
+        let focusedProject = null;
         let allProjects = [];
+        let notesSaveTimer = null;
 
         const modal = document.getElementById('projectModal');
         const modalTitle = document.getElementById('modalTitle');
+        const notesTextarea = document.getElementById('projectNotes');
+        const notesSaveState = document.getElementById('notesSaveState');
+
+        // ---------- NOTES: load + auto-save ----------
+        function loadNotesForFocusedProject() {
+            if (!focusedProject) return;
+            notesTextarea.value = focusedProject.notes || '';
+            notesSaveState.textContent = '';
+            notesSaveState.className = 'notes-save-state';
+        }
+
+        notesTextarea.addEventListener('input', () => {
+            if (!focusedProject) return;
+            notesSaveState.textContent = 'Saving…';
+            notesSaveState.className = 'notes-save-state saving';
+
+            clearTimeout(notesSaveTimer);
+            notesSaveTimer = setTimeout(async () => {
+                const value = notesTextarea.value;
+                try {
+                    await db.collection('projects').doc(focusedProject.id).update({
+                        notes: value,
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    focusedProject.notes = value;
+                    // also update the cached entry in allProjects
+                    const cached = allProjects.find(p => p.id === focusedProject.id);
+                    if (cached) cached.notes = value;
+
+                    notesSaveState.textContent = 'Saved';
+                    notesSaveState.className = 'notes-save-state saved';
+                    setTimeout(() => {
+                        notesSaveState.textContent = '';
+                        notesSaveState.className = 'notes-save-state';
+                    }, 1800);
+                } catch (e) {
+                    notesSaveState.textContent = 'Error saving';
+                    notesSaveState.className = 'notes-save-state';
+                    notesSaveState.style.color = '#b91c1c';
+                }
+            }, 700);
+        });
 
         // ---------- VIEW SWITCHING ----------
         window.enterProjectView = (id) => {
@@ -667,7 +803,12 @@
             document.getElementById('projectListView').style.display = 'none';
             document.getElementById('projectView').classList.add('active');
 
-            // Optional: remember focus in URL so refresh stays inside the project
+            // load notes for this project
+            loadNotesForFocusedProject();
+
+            // default to Gantt view
+            showProjectSection('gantt');
+
             const url = new URL(window.location.href);
             url.searchParams.set('project', id);
             window.history.replaceState({}, '', url);
@@ -678,14 +819,52 @@
             document.getElementById('projectView').classList.remove('active');
             document.getElementById('projectListView').style.display = 'block';
 
+            ['frameGantt','frameAccounting','frameReports'].forEach(id => {
+                const f = document.getElementById(id);
+                f.classList.remove('active');
+                f.src = 'about:blank';
+                delete f.dataset.src;
+            });
+            document.querySelectorAll('.nav-btn.gantt, .nav-btn.account, .nav-btn.report')
+                .forEach(b => b.classList.remove('active'));
+
+            notesTextarea.value = '';
+            notesSaveState.textContent = '';
+            notesSaveState.className = 'notes-save-state';
+
             const url = new URL(window.location.href);
             url.searchParams.delete('project');
             window.history.replaceState({}, '', url);
         };
 
-        window.goToPage = (page) => {
+        window.showProjectSection = (section) => {
             if (!focusedProject) return;
-            window.location.href = `${page}?project=${focusedProject.id}`;
+
+            const map = {
+                gantt:      { frame: 'frameGantt',      btn: 'btnGantt',      src: 'gantt-chart.html' },
+                accounting: { frame: 'frameAccounting', btn: 'btnAccounting', src: 'accounting.html' },
+                reports:    { frame: 'frameReports',    btn: 'btnReports',    src: 'reports.html' }
+            };
+
+            ['frameGantt','frameAccounting','frameReports'].forEach(id => {
+                document.getElementById(id).classList.remove('active');
+            });
+            document.querySelectorAll('.nav-btn.gantt, .nav-btn.account, .nav-btn.report')
+                .forEach(b => b.classList.remove('active'));
+
+            const cfg = map[section];
+            if (!cfg) return;
+
+            const frame = document.getElementById(cfg.frame);
+            const targetUrl = `${cfg.src}?project=${focusedProject.id}`;
+
+            if (frame.dataset.src !== targetUrl) {
+                frame.src = targetUrl;
+                frame.dataset.src = targetUrl;
+            }
+
+            frame.classList.add('active');
+            document.getElementById(cfg.btn).classList.add('active');
         };
 
         window.editFocusedProject = () => {
@@ -800,7 +979,6 @@
                 snapshot.forEach(doc => allProjects.push({ id: doc.id, ...doc.data() }));
                 displayProjects(allProjects);
 
-                // If URL has ?project=ID, re-open that focused view
                 const urlParams = new URLSearchParams(window.location.search);
                 const pid = urlParams.get('project');
                 if (pid && allProjects.find(p => p.id === pid)) {
@@ -866,7 +1044,7 @@
             container.innerHTML = html;
         }
 
-        // ---------- EDIT / DELETE ----------
+        // ---------- EDIT ----------
         window.editProject = async (id) => {
             try {
                 const doc = await db.collection('projects').doc(id).get();
