@@ -310,7 +310,6 @@
             min-height: 0;
             display: flex;
             flex-direction: column;
-            gap: 1.5rem;
         }
 
         .embedded-frame {
@@ -320,71 +319,10 @@
             border-radius: 20px;
             background: white;
             box-shadow: 0 4px 12px rgba(0,0,0,0.02);
-            min-height: 500px;
+            min-height: 600px;
             display: none;
         }
         .embedded-frame.active { display: block; }
-
-        /* ---------- NOTES PANEL ---------- */
-        .notes-panel {
-            background: white;
-            border: 1px solid #e2e8f0;
-            border-radius: 20px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
-            padding: 1.25rem 1.5rem 1.5rem;
-            flex-shrink: 0;
-        }
-
-        .notes-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 0.8rem;
-        }
-
-        .notes-title {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 1rem;
-            font-weight: 600;
-            color: #0a1c2f;
-        }
-        .notes-title i { color: #4a6a8a; }
-
-        .notes-save-state {
-            font-size: 0.72rem;
-            font-weight: 500;
-            color: #6b7f9c;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            min-height: 1em;
-        }
-        .notes-save-state.saving { color: #b85c00; }
-        .notes-save-state.saved { color: #0f5c3f; }
-
-        .notes-textarea {
-            width: 100%;
-            min-height: 150px;
-            resize: vertical;
-            padding: 1rem 1.1rem;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            font-size: 0.9rem;
-            line-height: 1.55;
-            color: #1f3349;
-            background: #fafcff;
-            font-family: inherit;
-            transition: all 0.2s;
-        }
-        .notes-textarea:focus {
-            outline: none;
-            border-color: #0a1c2f;
-            background: white;
-            box-shadow: 0 0 0 3px rgba(10,28,47,0.1);
-        }
-        .notes-textarea::placeholder { color: #9fb0c7; }
 
         /* ---------- MODAL ---------- */
         .modal-overlay {
@@ -584,22 +522,6 @@
                 <iframe id="frameGantt" class="embedded-frame" title="Gantt"></iframe>
                 <iframe id="frameAccounting" class="embedded-frame" title="Accounting"></iframe>
                 <iframe id="frameReports" class="embedded-frame" title="Reports"></iframe>
-
-                <!-- NOTES / OBJECTIVES PANEL -->
-                <div class="notes-panel">
-                    <div class="notes-header">
-                        <div class="notes-title">
-                            <i class="fas fa-pen-to-square"></i>
-                            Objectives &amp; Notes
-                        </div>
-                        <div class="notes-save-state" id="notesSaveState"></div>
-                    </div>
-                    <textarea
-                        id="projectNotes"
-                        class="notes-textarea"
-                        placeholder="Write your project objectives, notes, milestones, reminders...&#10;&#10;e.g.&#10;• Complete foundation by week 4&#10;• Client meeting on Friday&#10;• Order cement before month end"
-                    ></textarea>
-                </div>
             </div>
         </div>
     </div>
@@ -742,52 +664,9 @@
         let editingProjectId = null;
         let focusedProject = null;
         let allProjects = [];
-        let notesSaveTimer = null;
 
         const modal = document.getElementById('projectModal');
         const modalTitle = document.getElementById('modalTitle');
-        const notesTextarea = document.getElementById('projectNotes');
-        const notesSaveState = document.getElementById('notesSaveState');
-
-        // ---------- NOTES: load + auto-save ----------
-        function loadNotesForFocusedProject() {
-            if (!focusedProject) return;
-            notesTextarea.value = focusedProject.notes || '';
-            notesSaveState.textContent = '';
-            notesSaveState.className = 'notes-save-state';
-        }
-
-        notesTextarea.addEventListener('input', () => {
-            if (!focusedProject) return;
-            notesSaveState.textContent = 'Saving…';
-            notesSaveState.className = 'notes-save-state saving';
-
-            clearTimeout(notesSaveTimer);
-            notesSaveTimer = setTimeout(async () => {
-                const value = notesTextarea.value;
-                try {
-                    await db.collection('projects').doc(focusedProject.id).update({
-                        notes: value,
-                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                    focusedProject.notes = value;
-                    // also update the cached entry in allProjects
-                    const cached = allProjects.find(p => p.id === focusedProject.id);
-                    if (cached) cached.notes = value;
-
-                    notesSaveState.textContent = 'Saved';
-                    notesSaveState.className = 'notes-save-state saved';
-                    setTimeout(() => {
-                        notesSaveState.textContent = '';
-                        notesSaveState.className = 'notes-save-state';
-                    }, 1800);
-                } catch (e) {
-                    notesSaveState.textContent = 'Error saving';
-                    notesSaveState.className = 'notes-save-state';
-                    notesSaveState.style.color = '#b91c1c';
-                }
-            }, 700);
-        });
 
         // ---------- VIEW SWITCHING ----------
         window.enterProjectView = (id) => {
@@ -803,10 +682,7 @@
             document.getElementById('projectListView').style.display = 'none';
             document.getElementById('projectView').classList.add('active');
 
-            // load notes for this project
-            loadNotesForFocusedProject();
-
-            // default to Gantt view
+            // default to Gantt view when entering
             showProjectSection('gantt');
 
             const url = new URL(window.location.href);
@@ -819,24 +695,21 @@
             document.getElementById('projectView').classList.remove('active');
             document.getElementById('projectListView').style.display = 'block';
 
+            // reset all frames & active buttons
             ['frameGantt','frameAccounting','frameReports'].forEach(id => {
                 const f = document.getElementById(id);
                 f.classList.remove('active');
                 f.src = 'about:blank';
-                delete f.dataset.src;
             });
             document.querySelectorAll('.nav-btn.gantt, .nav-btn.account, .nav-btn.report')
                 .forEach(b => b.classList.remove('active'));
-
-            notesTextarea.value = '';
-            notesSaveState.textContent = '';
-            notesSaveState.className = 'notes-save-state';
 
             const url = new URL(window.location.href);
             url.searchParams.delete('project');
             window.history.replaceState({}, '', url);
         };
 
+        // Load the page into the matching iframe and show it
         window.showProjectSection = (section) => {
             if (!focusedProject) return;
 
@@ -846,6 +719,7 @@
                 reports:    { frame: 'frameReports',    btn: 'btnReports',    src: 'reports.html' }
             };
 
+            // hide all frames
             ['frameGantt','frameAccounting','frameReports'].forEach(id => {
                 document.getElementById(id).classList.remove('active');
             });
@@ -858,6 +732,7 @@
             const frame = document.getElementById(cfg.frame);
             const targetUrl = `${cfg.src}?project=${focusedProject.id}`;
 
+            // reload the iframe only if it's not already on that URL
             if (frame.dataset.src !== targetUrl) {
                 frame.src = targetUrl;
                 frame.dataset.src = targetUrl;
