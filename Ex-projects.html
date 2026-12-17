@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Project Hub · PENTA</title>
-    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -48,7 +47,6 @@
 
         .header-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
-        /* Filter pills */
         .filter-group {
             display: flex; gap: 6px; background: white; padding: 4px;
             border-radius: 40px; border: 1px solid #e2e8f0;
@@ -173,12 +171,7 @@
         .action-btn.hide-btn:hover { background: #eef2ff; border-color: #4f46e5; color: #4f46e5; }
 
         /* Focus view */
-        .focus-view {
-            display: none;
-            max-width: 900px;
-            margin: 0 auto;
-            width: 100%;
-        }
+        .focus-view { display: none; max-width: 900px; margin: 0 auto; width: 100%; }
         .focus-view.active { display: block; }
         .focus-back {
             background: white; border: 1px solid #e2e8f0; border-radius: 40px;
@@ -201,14 +194,13 @@
         .focus-section h4 {
             font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px;
             color: #6b7f9c; margin-bottom: 1rem; font-weight: 700;
+            display: flex; align-items: center; gap: 8px;
         }
         .focus-grid {
             display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 1rem;
         }
-        .focus-field {
-            background: #f8fafd; border-radius: 14px; padding: 1rem;
-        }
+        .focus-field { background: #f8fafd; border-radius: 14px; padding: 1rem; }
         .focus-field .label {
             font-size: 0.7rem; color: #6b7f9c; text-transform: uppercase;
             font-weight: 600; margin-bottom: 0.3rem; display: block;
@@ -226,6 +218,62 @@
         .focus-actions .action-btn {
             width: auto; padding: 0 1rem; gap: 8px; font-size: 0.85rem;
             font-weight: 500; height: 40px;
+        }
+
+        /* ---- NOTEPAD ---- */
+        .notepad-wrap {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #edf2f9;
+        }
+        .notepad-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 0.8rem; gap: 1rem; flex-wrap: wrap;
+        }
+        .notepad-header h4 {
+            font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px;
+            color: #6b7f9c; font-weight: 700;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .notepad-status {
+            font-size: 0.72rem; font-weight: 600;
+            padding: 0.2rem 0.7rem; border-radius: 30px;
+            background: #f1f5f9; color: #6b7f9c;
+            transition: all 0.25s ease;
+            display: inline-flex; align-items: center; gap: 6px;
+            opacity: 0;
+        }
+        .notepad-status.show { opacity: 1; }
+        .notepad-status.saving { background: #fff3e0; color: #b85c00; }
+        .notepad-status.saved { background: #e1f3e9; color: #0f5c3f; }
+
+        .notepad {
+            width: 100%;
+            min-height: 260px;
+            resize: vertical;
+            padding: 1.2rem 1.2rem 1.2rem 3.2rem;
+            font-size: 0.95rem;
+            line-height: 1.7;
+            color: #0a1c2f;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            background-color: #fffefb;
+            background-image:
+                linear-gradient(transparent 96%, #eef3f9 96%),
+                linear-gradient(90deg, transparent 2.6rem, #f3b3b3 2.6rem, #f3b3b3 2.7rem, transparent 2.7rem);
+            background-size: 100% 1.7rem, 100% 100%;
+            background-position: 0 0, 0 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .notepad:focus {
+            outline: none;
+            border-color: #0a1c2f;
+            box-shadow: 0 0 0 3px rgba(10,28,47,0.1);
+        }
+        .notepad::placeholder { color: #9aa9bd; }
+        .notepad-hint {
+            font-size: 0.75rem; color: #8a9db8; margin-top: 0.5rem;
         }
 
         /* Modal */
@@ -320,10 +368,7 @@
         <!-- List view -->
         <div id="listView">
             <div class="section-header">
-                <h2>
-                    <i class="fas fa-folder-open"></i>
-                    Projects
-                </h2>
+                <h2><i class="fas fa-folder-open"></i> Projects</h2>
                 <div class="header-actions">
                     <div class="filter-group" id="filterGroup">
                         <button class="filter-pill active" data-filter="all" onclick="setFilter('all')">
@@ -346,7 +391,6 @@
             </div>
 
             <div id="status" class="status-message"></div>
-
             <div id="projectsContainer" class="projects-grid"></div>
         </div>
 
@@ -478,7 +522,6 @@
         </div>
     </div>
 
-    <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
@@ -496,12 +539,11 @@
         const db = firebase.firestore();
         let editingProjectId = null;
 
-        // ---- Persistence keys ----
         const STORAGE_FILTER = 'penta_project_filter';
         const STORAGE_FOCUS  = 'penta_focused_project';
-        const STORAGE_HIDDEN = 'penta_hidden_projects'; // fallback/sync store
+        const STORAGE_HIDDEN = 'penta_hidden_projects';
+        const STORAGE_NOTES  = 'penta_project_notes_'; // + projectId
 
-        // State
         let allProjects = [];
         let currentFilter = localStorage.getItem(STORAGE_FILTER) || 'all';
         let focusedProjectId = localStorage.getItem(STORAGE_FOCUS) || null;
@@ -510,7 +552,9 @@
         const modal = document.getElementById('projectModal');
         const modalTitle = document.getElementById('modalTitle');
 
-        // ---- Filter ----
+        // ---- Notes auto-save ----
+        let notesSaveTimer = null;
+
         window.setFilter = (filter) => {
             currentFilter = filter;
             localStorage.setItem(STORAGE_FILTER, filter);
@@ -528,7 +572,6 @@
             return hiddenIds.has(p.id) || p.hidden === true;
         }
 
-        // ---- Hidden persistence ----
         function saveHiddenLocal() {
             localStorage.setItem(STORAGE_HIDDEN, JSON.stringify([...hiddenIds]));
         }
@@ -555,7 +598,6 @@
             }
         };
 
-        // ---- Modal ----
         window.openCreateModal = () => {
             editingProjectId = null;
             modalTitle.textContent = 'Create New Project';
@@ -643,14 +685,12 @@
             }
         };
 
-        // ---- Load ----
         window.loadProjects = async () => {
             try {
                 const snapshot = await db.collection('projects').orderBy('createdAt', 'desc').get();
                 allProjects = [];
                 snapshot.forEach(doc => allProjects.push({ id: doc.id, ...doc.data() }));
 
-                // Merge hidden flags from server into local set
                 allProjects.forEach(p => {
                     if (p.hidden === true) hiddenIds.add(p.id);
                 });
@@ -663,7 +703,6 @@
             }
         };
 
-        // ---- Render ----
         function renderProjects() {
             updateFilterUI();
             updateCounts();
@@ -789,6 +828,10 @@
             const endDate = p.endDate ? new Date(p.endDate).toLocaleDateString() : 'Not set';
             const budget = p.totalBudget ? p.totalBudget.toFixed(2) : '0.00';
 
+            // Notes: prefer localStorage (may contain unsaved keystrokes), fallback to Firestore
+            const localNotes = localStorage.getItem(STORAGE_NOTES + p.id);
+            const notesValue = localNotes !== null ? localNotes : (p.notes || '');
+
             container.innerHTML = `
                 <div class="focus-card">
                     <div class="project-header">
@@ -803,6 +846,20 @@
                     </div>
 
                     <div class="focus-desc">${escapeHtml(p.description || 'No description provided.')}</div>
+
+                    <!-- NOTEPAD -->
+                    <div class="notepad-wrap">
+                        <div class="notepad-header">
+                            <h4><i class="fas fa-pen-to-square"></i> Project Notepad</h4>
+                            <span id="notepadStatus" class="notepad-status"></span>
+                        </div>
+                        <textarea id="projectNotepad" class="notepad"
+                            placeholder="Type your points, tasks, reminders, site notes...&#10;&#10;• Use bullet points freely&#10;• Notes save automatically"
+                        >${escapeHtml(notesValue)}</textarea>
+                        <div class="notepad-hint">
+                            <i class="fas fa-cloud-upload-alt"></i> Notes auto-save to this project.
+                        </div>
+                    </div>
 
                     <div class="focus-section">
                         <h4>Details</h4>
@@ -855,14 +912,59 @@
                     </div>
                 </div>
             `;
+
+            // Wire up the notepad
+            const notepad = document.getElementById('projectNotepad');
+            if (notepad) {
+                notepad.addEventListener('input', () => {
+                    handleNotesInput(p.id, notepad.value);
+                });
+            }
         }
 
-        // ---- Navigation ----
+        function handleNotesInput(projectId, value) {
+            // Instant local save
+            localStorage.setItem(STORAGE_NOTES + projectId, value);
+
+            // Update in-memory project so re-renders don't lose it
+            const p = allProjects.find(x => x.id === projectId);
+            if (p) p.notes = value;
+
+            const statusEl = document.getElementById('notepadStatus');
+            if (statusEl) {
+                statusEl.classList.add('show');
+                statusEl.className = 'notepad-status show saving';
+                statusEl.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Saving...';
+            }
+
+            // Debounced Firestore save
+            clearTimeout(notesSaveTimer);
+            notesSaveTimer = setTimeout(async () => {
+                try {
+                    await db.collection('projects').doc(projectId).update({
+                        notes: value,
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    if (statusEl) {
+                        statusEl.className = 'notepad-status show saved';
+                        statusEl.innerHTML = '<i class="fas fa-check"></i> Saved';
+                        setTimeout(() => {
+                            if (statusEl) statusEl.classList.remove('show');
+                        }, 1500);
+                    }
+                } catch (err) {
+                    if (statusEl) {
+                        statusEl.className = 'notepad-status show saving';
+                        statusEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Save failed';
+                    }
+                }
+            }, 700);
+        }
+
         window.viewGantt = (id) => { window.location.href = `gantt-chart.html?project=${id}`; };
         window.viewAccounting = (id) => { window.location.href = `accounting.html?project=${id}`; };
         window.viewReports = (id) => { window.location.href = `reports.html?project=${id}`; };
 
-        // ---- Edit ----
         window.editProject = async (id, evt) => {
             if (evt) evt.stopPropagation();
             try {
@@ -894,7 +996,6 @@
             }
         };
 
-        // ---- Delete ----
         window.deleteProject = async (id, evt) => {
             if (evt) evt.stopPropagation();
             if (!confirm('Delete this project? This action cannot be undone.')) return;
@@ -902,6 +1003,7 @@
                 await db.collection('projects').doc(id).delete();
                 hiddenIds.delete(id);
                 saveHiddenLocal();
+                localStorage.removeItem(STORAGE_NOTES + id);
                 if (focusedProjectId === id) closeFocus();
                 showStatus('Project deleted', 'success');
                 loadProjects();
@@ -910,7 +1012,6 @@
             }
         };
 
-        // ---- Status ----
         function showStatus(msg, type) {
             const status = document.getElementById('status');
             status.textContent = msg;
@@ -928,14 +1029,11 @@
                 .replace(/'/g, '&#39;');
         }
 
-        // ---- Modal close on backdrop ----
         modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
-        // ---- Init ----
         document.addEventListener('DOMContentLoaded', async () => {
             updateFilterUI();
             await loadProjects();
-            // Restore focus if one was saved
             if (focusedProjectId) {
                 const exists = allProjects.some(p => p.id === focusedProjectId);
                 if (exists) {
