@@ -494,6 +494,7 @@
             background: #f9fcff;
         }
 
+        /* STATUS BADGE */
         .status-badge {
             display: inline-block;
             padding: 4px 8px;
@@ -504,7 +505,16 @@
             background: #e1ecfe;
             color: #1d3a5c;
             border-color: #9bb7da;
+            cursor: pointer;
+            transition: transform 0.1s ease, filter 0.1s ease;
         }
+        .status-badge:hover {
+            transform: scale(1.08);
+            filter: brightness(0.95);
+        }
+        .status-badge.status-pending   { background:#e1ecfe; color:#1d3a5c; border-color:#9bb7da; }
+        .status-badge.status-ongoing   { background:#fff1d6; color:#8a5a00; border-color:#f0c36d; }
+        .status-badge.status-completed { background:#d8f5e3; color:#0b6b3a; border-color:#7fd1a3; }
 
         /* LIGHT BLUE BARS – UNIFIED COLOR */
         .gantt-bar {
@@ -669,6 +679,68 @@
             text-decoration: none;
             color: inherit;
         }
+
+        /* ========== STATUS MODAL ========== */
+        .status-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.3);
+            align-items: center;
+            justify-content: center;
+            z-index: 1200;
+        }
+        .status-modal {
+            background: white;
+            width: 300px;
+            border-radius: 18px;
+            box-shadow: 0 20px 40px rgba(0,20,40,0.5);
+            padding: 1.6rem;
+            position: relative;
+        }
+        .status-modal h3 {
+            color: #0a1c2f;
+            margin-bottom: 1rem;
+            font-weight: 600;
+            font-size: 1rem;
+            border-left: 5px solid #2b4a73;
+            padding-left: 0.8rem;
+        }
+        .status-modal .status-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.75rem 1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            border: 1px solid #c7d6ec;
+            background: #f2f6fc;
+            transition: all 0.15s ease;
+        }
+        .status-modal .status-option:hover {
+            transform: translateX(3px);
+            border-color: #2b4a73;
+        }
+        .status-modal .status-option.selected {
+            border-width: 2px;
+            box-shadow: inset 0 0 0 1px currentColor;
+        }
+        .status-modal .status-option[data-status="PENDING"]   { color: #1d3a5c; }
+        .status-modal .status-option[data-status="ONGOING"]   { color: #8a5a00; }
+        .status-modal .status-option[data-status="COMPLETED"] { color: #0b6b3a; }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .status-dot.pending   { background: #9bb7da; }
+        .status-dot.ongoing   { background: #f0c36d; }
+        .status-dot.completed { background: #7fd1a3; }
     </style>
 </head>
 <body>
@@ -765,6 +837,23 @@
         </div>
     </div>
 
+    <!-- STATUS MODAL -->
+    <div class="status-modal-overlay" id="statusModalOverlay">
+        <div class="status-modal">
+            <i class="fas fa-times modal-close" onclick="closeStatusModal()"></i>
+            <h3>🔄 Change Status</h3>
+            <div class="status-option" data-status="PENDING" onclick="setTaskStatus('PENDING')">
+                <span class="status-dot pending"></span> PENDING
+            </div>
+            <div class="status-option" data-status="ONGOING" onclick="setTaskStatus('ONGOING')">
+                <span class="status-dot ongoing"></span> ONGOING
+            </div>
+            <div class="status-option" data-status="COMPLETED" onclick="setTaskStatus('COMPLETED')">
+                <span class="status-dot completed"></span> COMPLETED
+            </div>
+        </div>
+    </div>
+
     <!-- hidden input for flatpickr -->
     <input type="text" id="hiddenDatePicker" class="hidden-date-input">
 
@@ -826,6 +915,7 @@
         let activeDateType = null;
         let currentProject = null;
         let currentAssigningTaskId = null;
+        let statusTaskId = null;
 
         // DOM elements
         const headLeft = document.getElementById('ganttHeadLeft');
@@ -938,7 +1028,6 @@
             const now = new Date();
             const dateStr = now.toISOString();
 
-            // Build a key from the material name (so same material aggregates)
             const materialKey = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
 
             const materialAllocations = task.materialAllocations || {};
@@ -1009,6 +1098,36 @@
             });
 
             closeManCostModal();
+        }
+
+        // ========== STATUS MODAL ==========
+        function openStatusModal(taskId) {
+            statusTaskId = taskId;
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            const current = task.status || 'PENDING';
+            document.querySelectorAll('.status-option').forEach(opt => {
+                opt.classList.toggle('selected', opt.dataset.status === current);
+            });
+
+            document.getElementById('statusModalOverlay').style.display = 'flex';
+        }
+
+        function closeStatusModal() {
+            document.getElementById('statusModalOverlay').style.display = 'none';
+            statusTaskId = null;
+        }
+
+        async function setTaskStatus(newStatus) {
+            if (!statusTaskId) return;
+            const task = tasks.find(t => t.id === statusTaskId);
+            if (!task) return;
+
+            await db.collection("tasks").doc(task.docId).update({
+                status: newStatus
+            });
+            closeStatusModal();
         }
 
         // ========== EDITABLE CELL FUNCTIONS ==========
@@ -1153,7 +1272,9 @@
                 const budgetExceeded = isBudgetExceeded(t);
                 const rowBudgetClass = budgetExceeded ? 'budget-exceeded' : '';
 
-                const statusSpan = `<span class="status-badge">${t.status}</span>`;
+                const statusRaw = t.status || 'PENDING';
+                const statusClass = 'status-' + statusRaw.toLowerCase();
+                const statusSpan = `<span class="status-badge ${statusClass}" data-status-task="${t.id}" title="Click to change status">${statusRaw}</span>`;
 
                 const leftRow = document.createElement('tr');
                 leftRow.className = `${rowClass} ${rowBudgetClass}`;
@@ -1263,19 +1384,12 @@
                 });
             });
 
-            // Right-click status change
-            document.querySelectorAll('#ganttBodyLeft tr:not(.blank-row) .status-cell').forEach(cell => {
-                cell.addEventListener('contextmenu', async (e) => {
-                    e.preventDefault();
-                    const id = cell.dataset.id;
-                    const task = tasks.find(t => t.id == id);
-                    if (task) {
-                        const cycle = { 'PENDING':'ONGOING', 'ONGOING':'COMPLETED', 'COMPLETED':'PENDING' };
-                        task.status = cycle[task.status] || 'PENDING';
-                        await db.collection("tasks").doc(task.docId).update({
-                            status: task.status
-                        });
-                    }
+            // Click status badge to open status picker
+            document.querySelectorAll('.status-badge[data-status-task]').forEach(badge => {
+                badge.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const id = parseInt(badge.dataset.statusTask);
+                    openStatusModal(id);
                 });
             });
         }
