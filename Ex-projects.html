@@ -33,7 +33,6 @@
             padding: 0.2rem 0.6rem; border-radius: 30px; margin-left: 8px; font-weight: 500;
         }
 
-        /* FULL PAGE layout */
         .main-container {
             max-width: 100%;
             width: 100%;
@@ -195,30 +194,7 @@
             box-shadow: 0 12px 32px rgba(0,20,40,0.06);
         }
         .focus-card .project-name { font-size: 1.8rem; }
-        .focus-section {
-            margin-top: 1.5rem; padding-top: 1.5rem;
-            border-top: 1px solid #edf2f9;
-        }
-        .focus-section h4 {
-            font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px;
-            color: #6b7f9c; margin-bottom: 1rem; font-weight: 700;
-            display: flex; align-items: center; gap: 8px;
-        }
-        .focus-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1rem;
-        }
-        .focus-field { background: #f8fafd; border-radius: 14px; padding: 1rem; }
-        .focus-field .label {
-            font-size: 0.7rem; color: #6b7f9c; text-transform: uppercase;
-            font-weight: 600; margin-bottom: 0.3rem; display: block;
-        }
-        .focus-field .value { font-size: 0.95rem; color: #0a1c2f; font-weight: 500; }
-        .focus-desc {
-            color: #4a5f7c; font-size: 0.95rem; line-height: 1.6;
-            margin-top: 1rem; background: #f8fafd; padding: 1rem;
-            border-radius: 14px;
-        }
+
         .focus-actions {
             display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1.5rem;
             padding-top: 1.5rem; border-top: 1px solid #edf2f9;
@@ -560,7 +536,6 @@
         const modal = document.getElementById('projectModal');
         const modalTitle = document.getElementById('modalTitle');
 
-        // ---- Notes auto-save ----
         let notesSaveTimer = null;
 
         window.setFilter = (filter) => {
@@ -785,7 +760,6 @@
                                 <button class="action-btn" onclick="editProject('${p.id}')" title="Edit">
                                     <i class="fas fa-edit"></i>
                                 </button>
-                                <!-- Delete button removed -->
                             </div>
                         </div>
                     </div>
@@ -803,7 +777,6 @@
             document.getElementById('countHidden').textContent = hidden;
         }
 
-        // ---- Focus ----
         window.focusProject = (id, evt) => {
             if (evt && evt.target.closest('button')) return;
             focusedProjectId = id;
@@ -830,9 +803,6 @@
             }
             const hidden = isHidden(p);
             const statusClass = p.status || 'active';
-            const startDate = p.startDate ? new Date(p.startDate).toLocaleDateString() : 'Not set';
-            const endDate = p.endDate ? new Date(p.endDate).toLocaleDateString() : 'Not set';
-            const budget = p.totalBudget ? p.totalBudget.toFixed(2) : '0.00';
 
             const localNotes = localStorage.getItem(STORAGE_NOTES + p.id);
             const notesValue = localNotes !== null ? localNotes : (p.notes || '');
@@ -850,8 +820,6 @@
                         </div>
                     </div>
 
-                    <div class="focus-desc">${escapeHtml(p.description || 'No description provided.')}</div>
-
                     <!-- NOTEPAD -->
                     <div class="notepad-wrap">
                         <div class="notepad-header">
@@ -863,35 +831,6 @@
                         >${escapeHtml(notesValue)}</textarea>
                         <div class="notepad-hint">
                             <i class="fas fa-cloud-upload-alt"></i> Notes auto-save to this project.
-                        </div>
-                    </div>
-
-                    <div class="focus-section">
-                        <h4>Details</h4>
-                        <div class="focus-grid">
-                            <div class="focus-field"><span class="label">Client</span><span class="value">${escapeHtml(p.client || '—')}</span></div>
-                            <div class="focus-field"><span class="label">Location</span><span class="value">${escapeHtml(p.location || '—')}</span></div>
-                            <div class="focus-field"><span class="label">Start Date</span><span class="value">${startDate}</span></div>
-                            <div class="focus-field"><span class="label">End Date</span><span class="value">${endDate}</span></div>
-                            <div class="focus-field"><span class="label">Category</span><span class="value">${escapeHtml(p.category || '—')}</span></div>
-                            <div class="focus-field"><span class="label">Priority</span><span class="value">${escapeHtml(p.priority || 'medium')}</span></div>
-                        </div>
-                    </div>
-
-                    <div class="focus-section">
-                        <h4>Budget</h4>
-                        <div class="focus-grid">
-                            <div class="focus-field"><span class="label">Total Budget</span><span class="value" style="color:#0f5c3f;font-size:1.3rem;font-weight:700;">${budget}</span></div>
-                            <div class="focus-field" style="grid-column: span 2;"><span class="label">Breakdown</span><span class="value" style="white-space:pre-wrap;">${escapeHtml(p.budgetBreakdown || '—')}</span></div>
-                        </div>
-                    </div>
-
-                    <div class="focus-section">
-                        <h4>Team</h4>
-                        <div class="focus-grid">
-                            <div class="focus-field"><span class="label">Project Manager</span><span class="value">${escapeHtml(p.projectManager || '—')}</span></div>
-                            <div class="focus-field"><span class="label">Email</span><span class="value">${escapeHtml(p.contactEmail || '—')}</span></div>
-                            <div class="focus-field"><span class="label">Phone</span><span class="value">${escapeHtml(p.contactPhone || '—')}</span></div>
                         </div>
                     </div>
 
@@ -911,7 +850,6 @@
                         <button class="action-btn" onclick="editProject('${p.id}')">
                             <i class="fas fa-edit"></i> Edit
                         </button>
-                        <!-- Delete button removed -->
                     </div>
                 </div>
             `;
@@ -995,7 +933,6 @@
             }
         };
 
-        // Delete function removed from UI, but keep code if needed
         window.deleteProject = async (id, evt) => {
             if (evt) evt.stopPropagation();
             if (!confirm('Delete this project? This action cannot be undone.')) return;
