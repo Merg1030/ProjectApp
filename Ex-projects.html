@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Project Hub · PENTA</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">f
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -33,7 +33,15 @@
             padding: 0.2rem 0.6rem; border-radius: 30px; margin-left: 8px; font-weight: 500;
         }
 
-        .main-container { max-width: 1400px; margin: 0 auto; padding: 2rem; width: 100%; }
+        /* FULL PAGE layout */
+        .main-container {
+            max-width: 100%;
+            width: 100%;
+            padding: 2rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
 
         .section-header {
             display: flex; align-items: center; justify-content: space-between;
@@ -83,6 +91,7 @@
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
             gap: 1.5rem;
+            width: 100%;
         }
 
         .project-card {
@@ -152,7 +161,7 @@
             font-size: 1.2rem; font-weight: 700; color: #0f5c3f;
             background: #e1f3e9; padding: 0.3rem 1rem; border-radius: 30px;
         }
-        .project-actions { display: flex; gap: 6px; }
+        .project-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
         .action-btn {
             width: 36px; height: 36px; border-radius: 12px;
@@ -167,7 +176,6 @@
         .action-btn.account:hover { background: #e1f3e9; border-color: #0f5c3f; }
         .action-btn.report:hover { background: #fff3e0; border-color: #b85c00; color: #b85c00; }
         .action-btn.gantt:hover { background: #e3f2fd; border-color: #0a5b8c; color: #0a5b8c; }
-        .action-btn.delete:hover { background: #fee9e9; border-color: #b91c1c; color: #b91c1c; }
         .action-btn.hide-btn:hover { background: #eef2ff; border-color: #4f46e5; color: #4f46e5; }
 
         /* Focus view */
@@ -542,7 +550,7 @@
         const STORAGE_FILTER = 'penta_project_filter';
         const STORAGE_FOCUS  = 'penta_focused_project';
         const STORAGE_HIDDEN = 'penta_hidden_projects';
-        const STORAGE_NOTES  = 'penta_project_notes_'; // + projectId
+        const STORAGE_NOTES  = 'penta_project_notes_';
 
         let allProjects = [];
         let currentFilter = localStorage.getItem(STORAGE_FILTER) || 'all';
@@ -765,21 +773,19 @@
                                 <button class="action-btn hide-btn" onclick="toggleHide('${p.id}', event)" title="${hidden ? 'Unhide' : 'Hide'}">
                                     <i class="fas ${hidden ? 'fa-eye' : 'fa-eye-slash'}"></i>
                                 </button>
-                                <button class="action-btn gantt" onclick="viewGantt('${p.id}')" title="Gantt Chart">
+                                <button class="action-btn gantt" onclick="viewGantt('${p.id}')" title="Project Tasks Management">
                                     <i class="fas fa-chart-line"></i>
                                 </button>
-                                <button class="action-btn account" onclick="viewAccounting('${p.id}')" title="Accounting">
+                                <button class="action-btn account" onclick="viewAccounting('${p.id}')" title="Project Costing Accounting">
                                     <i class="fas fa-calculator"></i>
                                 </button>
-                                <button class="action-btn" onclick="viewReports('${p.id}')" title="Reports">
+                                <button class="action-btn" onclick="viewReports('${p.id}')" title="Project Report">
                                     <i class="fas fa-chart-bar"></i>
                                 </button>
                                 <button class="action-btn" onclick="editProject('${p.id}')" title="Edit">
                                     <i class="fas fa-edit"></i>
                                 </button>
-                                <button class="action-btn delete" onclick="deleteProject('${p.id}')" title="Delete">
-                                    <i class="fas fa-trash"></i>
-                                </button>
+                                <!-- Delete button removed -->
                             </div>
                         </div>
                     </div>
@@ -828,7 +834,6 @@
             const endDate = p.endDate ? new Date(p.endDate).toLocaleDateString() : 'Not set';
             const budget = p.totalBudget ? p.totalBudget.toFixed(2) : '0.00';
 
-            // Notes: prefer localStorage (may contain unsaved keystrokes), fallback to Firestore
             const localNotes = localStorage.getItem(STORAGE_NOTES + p.id);
             const notesValue = localNotes !== null ? localNotes : (p.notes || '');
 
@@ -895,25 +900,22 @@
                             <i class="fas ${hidden ? 'fa-eye' : 'fa-eye-slash'}"></i> ${hidden ? 'Unhide' : 'Hide'}
                         </button>
                         <button class="action-btn gantt" onclick="viewGantt('${p.id}')">
-                            <i class="fas fa-chart-line"></i> Gantt Chart
+                            <i class="fas fa-chart-line"></i> Project Tasks Management
                         </button>
                         <button class="action-btn account" onclick="viewAccounting('${p.id}')">
-                            <i class="fas fa-calculator"></i> Accounting
+                            <i class="fas fa-calculator"></i> Project Costing Accounting
                         </button>
                         <button class="action-btn" onclick="viewReports('${p.id}')">
-                            <i class="fas fa-chart-bar"></i> Reports
+                            <i class="fas fa-chart-bar"></i> Project Report
                         </button>
                         <button class="action-btn" onclick="editProject('${p.id}')">
                             <i class="fas fa-edit"></i> Edit
                         </button>
-                        <button class="action-btn delete" onclick="deleteProject('${p.id}')">
-                            <i class="fas fa-trash"></i> Delete
-                        </button>
+                        <!-- Delete button removed -->
                     </div>
                 </div>
             `;
 
-            // Wire up the notepad
             const notepad = document.getElementById('projectNotepad');
             if (notepad) {
                 notepad.addEventListener('input', () => {
@@ -923,10 +925,8 @@
         }
 
         function handleNotesInput(projectId, value) {
-            // Instant local save
             localStorage.setItem(STORAGE_NOTES + projectId, value);
 
-            // Update in-memory project so re-renders don't lose it
             const p = allProjects.find(x => x.id === projectId);
             if (p) p.notes = value;
 
@@ -937,7 +937,6 @@
                 statusEl.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Saving...';
             }
 
-            // Debounced Firestore save
             clearTimeout(notesSaveTimer);
             notesSaveTimer = setTimeout(async () => {
                 try {
@@ -996,6 +995,7 @@
             }
         };
 
+        // Delete function removed from UI, but keep code if needed
         window.deleteProject = async (id, evt) => {
             if (evt) evt.stopPropagation();
             if (!confirm('Delete this project? This action cannot be undone.')) return;
