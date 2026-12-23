@@ -733,8 +733,8 @@ Example: **Important:** Site inspection ~~tomorrow~~ today"
           </div>
         </div>
 
-        <!-- Quick Actions -->
-        <div class="section-card" style="border-color: #b3c7e0;">
+        <!-- Quick Actions (hidden for Bennard) -->
+        <div class="section-card" id="quickActionsSection" style="border-color: #b3c7e0;">
           <div class="section-header" style="background: #e3ecf7;">
             <h2><i class="fas fa-bolt"></i> Quick Actions</h2>
           </div>
@@ -791,28 +791,71 @@ Example: **Important:** Site inspection ~~tomorrow~~ today"
     </div>
   </div>
 
-  <!-- User-based access control (Bennard: hide Finances & Reports) -->
+  <!-- ============================================================
+       ACCESS CONTROL + PROTECTION FOR BENNARD
+       ============================================================ -->
   <script>
     (function () {
       var currentUser = (localStorage.getItem('currentUser') || '').trim().toLowerCase();
 
-      // Set welcome name for any logged-in user
+      // --- Personalize welcome text for whoever is logged in ---
       var displayName = currentUser ? (currentUser.charAt(0).toUpperCase() + currentUser.slice(1)) : 'Chishe';
       var nameEl = document.getElementById('welcomeName');
       var nameBannerEl = document.getElementById('welcomeNameBanner');
       if (nameEl) nameEl.textContent = displayName;
       if (nameBannerEl) nameBannerEl.textContent = displayName;
 
-      // Hide Finances + Reports for Bennard
+      // --- Bennard restrictions ---
       if (currentUser === 'bennard') {
+
+        // 1) Hide Finances + Reports + whole Management section
         var finances = document.getElementById('navFinances');
         var reports = document.getElementById('navReports');
+        var managementSection = document.getElementById('managementNavSection');
         if (finances) finances.style.display = 'none';
         if (reports) reports.style.display = 'none';
-
-        // If both items are hidden, also hide the whole Management section header
-        var managementSection = document.getElementById('managementNavSection');
         if (managementSection) managementSection.style.display = 'none';
+
+        // 2) Hide Quick Actions section (Daily Log, Work Assessment, Add Expense, Order Materials)
+        var quickActions = document.getElementById('quickActionsSection');
+        if (quickActions) quickActions.style.display = 'none';
+
+        // 3) Block right-click context menu
+        document.addEventListener('contextmenu', function (e) {
+          e.preventDefault();
+          return false;
+        });
+
+        // 4) Block common devtools / view-source shortcuts
+        document.addEventListener('keydown', function (e) {
+          var key = (e.key || '').toLowerCase();
+
+          // F12
+          if (key === 'f12') {
+            e.preventDefault();
+            return false;
+          }
+
+          // Ctrl+Shift+I / J / C  (devtools)
+          if (e.ctrlKey && e.shiftKey && (key === 'i' || key === 'j' || key === 'c')) {
+            e.preventDefault();
+            return false;
+          }
+
+          // Ctrl+U (view source)
+          if (e.ctrlKey && key === 'u') {
+            e.preventDefault();
+            return false;
+          }
+
+          // Ctrl+S (save page)
+          if (e.ctrlKey && key === 's') {
+            e.preventDefault();
+            return false;
+          }
+        }, true);
+
+        // 5) Also disable drag on images / text selection isn't required, keep minimal
       }
     })();
   </script>
